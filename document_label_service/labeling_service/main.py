@@ -24,6 +24,7 @@ async def analyze_document(file: UploadFile = File(...)):
         
         return {
             "labels": concat_labels_and_keywords,
+            "content": content,
             "summary": summary,
             "filename": file.filename,
             "content_type": file.content_type

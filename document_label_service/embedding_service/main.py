@@ -10,7 +10,13 @@ from embedding_utils import (
     is_duplicate,
     semantic_search as embedding_semantic_search,
     delete_document_embedding,
-    delete_all_document_embeddings
+    delete_all_document_embeddings,
+    normalize_text,
+    debug_normalize,
+    debug_embedding_single,
+    debug_embedding_comparison,
+    debug_chromadb_vs_manual,
+    debug_normalize_manual  
 )
 
 
@@ -22,7 +28,20 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Request modeli
+class NormalizeRequest(BaseModel):
+    texts: List[str]
 
+# Response modelini manuel olarak yapıyoruz
+class NormalizeResponseItem(BaseModel):
+    original: str
+    normalized: str
+    stajyer_preserved: bool  # Kritik kelimenin korunduğunu kontrol
+
+
+class DebugRequest(BaseModel):
+    query: str
+    top_k: int = 3
 
 class SearchInput(BaseModel):
     query: str
@@ -35,7 +54,9 @@ class ConfirmInput(BaseModel):
     labels: List[str]
     fileName: Optional[str] = None
     # file field'ini kaldır - UploadFile ile ayrı alacağız
-
+class EmbeddingComparisonRequest(BaseModel):
+    texts: List[str]
+    query_text: str = None
 
 class AnalyzeInput(BaseModel):
     content: str
@@ -141,11 +162,12 @@ async def confirm_document(request: ConfirmDocumentRequest):
         print(result)
         document_id = result.get("document_id")    
         # Save embedding
+        normalized = normalize_text(request.content)
         try:
             save_document_embedding(
                 document_id=document_id,
                 title=request.title,
-                content=request.content,
+                content=normalized,
                 summary=request.summary,
                 labels=clean_labels
             )
@@ -156,6 +178,7 @@ async def confirm_document(request: ConfirmDocumentRequest):
         return {
             "status": "saved",
             "document_id": document_id,
+            "content": request.content,
             "title": request.title,
             "labels": clean_labels,
             "summary": request.summary,
@@ -203,6 +226,7 @@ async def semantic_search(search_input: SearchInput):
         }
 
 
+
 @app.delete("/delete-document-embedding/{document_id}")
 async def delete_document(document_id: int):
     try:
@@ -220,3 +244,32 @@ async def delete_all_documents():
     except Exception as e:
         print(f"Delete all documents error: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to delete all documents: {str(e)}")
+
+@app.get("/debug/normalize")
+async def debug_normalize_text(text: str):
+    return debug_normalize(text)
+
+@app.get("/debug/embedding-single")
+async def debug_embedding_single(text: str):
+    return debug_embedding_single(text)
+@app.post("/debug/embedding-comparison")
+async def debug_embedding_comparison_endpoint(req: EmbeddingComparisonRequest):
+    return debug_embedding_comparison(req.texts, req.query_text)
+@app.post("/debug/chromadb-vs-manual")
+async def debug_chromadb_vs_manual_endpoint(request: DebugRequest):
+    return debug_chromadb_vs_manual(request.query, request.top_k)
+
+@app.post("/debug/normalize-manual", response_model=List[NormalizeResponseItem])
+def normalize_endpoint(req: NormalizeRequest):
+    results = []
+
+    for text in req.texts:
+        normalized = normalize_text(text)  # senin normalize_text fonksiyonun
+        stajyer_ok = "stajyer" in normalized
+        results.append({
+            "original": text,
+            "normalized": normalized,
+            "stajyer_preserved": stajyer_ok
+        })
+
+    return results

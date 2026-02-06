@@ -246,6 +246,7 @@ export class FileUploadComponent {
         id: fileData.id,
         title: apiResponse.filename || fileData.file.name,
         fileName: apiResponse.filename || fileData.file.name,
+        content: apiResponse.content,
         labels: apiResponse.labels,
         summary: apiResponse.summary,
         analysisDate: new Date(),

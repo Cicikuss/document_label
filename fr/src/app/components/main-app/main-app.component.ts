@@ -95,7 +95,7 @@ export class MainAppComponent {
   onAnalysisCompleted(event: {result: DocumentAnalysisResult, content: string}): void {
     console.log('📊 Analysis completed:', event);
     this.currentAnalysis.set(event.result);
-    this.originalContent.set(event.content);
+    this.originalContent.set(event.result.content);
   }
 
   /**
@@ -165,6 +165,7 @@ export class MainAppComponent {
     const analysisResult: DocumentAnalysisResult = {
       id: result.id,
       title: result.title || 'Untitled Document',
+      content: result.content || '',
       fileName: result.name || `Document ${result.id}`,
       labels: result.tags || result.keywords || [],
       summary: result.summary || '',

@@ -1,6 +1,7 @@
 export interface DocumentAnalysisResult {
   id: string;
   title: string;
+  content: string; 
   fileName: string;
   labels: string[];
   summary: string;
@@ -24,6 +25,7 @@ export interface ApiAnalysisResponse {
 // Response interfaces
 export interface AnalyzeDocumentResponse {
   labels: string[];
+  content: string;
   summary: string;
   filename?: string;
   content_type?: string;
